@@ -1,8 +1,23 @@
 /**
- * API-Football Client
+ * @module api-football-client
+ * @description API-Football v3 Client Library
  *
- * A TypeScript client for the API-Football v3 API.
- * Uses dependency injection for network requests.
+ * A TypeScript client for the API-Football v3 API that provides type-safe
+ * access to football data including leagues, teams, fixtures, players, and more.
+ *
+ * Uses dependency injection for network requests, making it compatible with
+ * both React (web) and React Native applications.
+ *
+ * @example
+ * ```typescript
+ * import { ApiFootballClient } from "@sudobility/api_football_client";
+ *
+ * const client = new ApiFootballClient(networkClient, {
+ *   apiKey: "YOUR_API_KEY",
+ * });
+ *
+ * const leagues = await client.getLeagues({ country: "England" });
+ * ```
  */
 
 import type { NetworkClient } from "@sudobility/types";
@@ -63,8 +78,26 @@ import {
 /**
  * API-Football Client class
  *
- * Provides methods for all API-Football v3 endpoints.
- * Uses NetworkClient from @sudobility/di for network requests.
+ * Provides type-safe methods for all API-Football v3 endpoints.
+ * Uses NetworkClient from @sudobility/di for network requests, enabling
+ * cross-platform compatibility between React and React Native.
+ *
+ * @class ApiFootballClient
+ *
+ * @example
+ * ```typescript
+ * // Direct API authentication
+ * const client = new ApiFootballClient(networkClient, {
+ *   apiKey: "YOUR_API_KEY",
+ * });
+ *
+ * // RapidAPI authentication
+ * const rapidClient = new ApiFootballClient(networkClient, {
+ *   apiKey: "YOUR_RAPIDAPI_KEY",
+ *   useRapidApi: true,
+ *   rapidApiHost: "api-football-v1.p.rapidapi.com",
+ * });
+ * ```
  */
 export class ApiFootballClient {
   private baseUrl: string;
@@ -127,14 +160,39 @@ export class ApiFootballClient {
   // ============================================================================
 
   /**
-   * Get all available timezones
+   * Get all available timezones supported by the API
+   *
+   * @returns Promise resolving to array of timezone strings (e.g., "Europe/London")
+   * @throws Error if API returns an error or no data
+   *
+   * @example
+   * ```typescript
+   * const timezones = await client.getTimezone();
+   * console.log(timezones.response); // ["Europe/London", "America/New_York", ...]
+   * ```
    */
   async getTimezone(): Promise<ApiFootballResponse<Timezone>> {
     return this.request<Timezone>(ENDPOINTS.TIMEZONE);
   }
 
   /**
-   * Get all available countries
+   * Get all available countries or filter by name/code
+   *
+   * @param params - Optional filter parameters
+   * @param params.name - Filter by country name
+   * @param params.code - Filter by ISO 3166-1 alpha-2 code
+   * @param params.search - Search by partial name (min 3 characters)
+   * @returns Promise resolving to array of Country objects
+   * @throws Error if API returns an error or no data
+   *
+   * @example
+   * ```typescript
+   * // Get all countries
+   * const allCountries = await client.getCountries();
+   *
+   * // Search for countries
+   * const results = await client.getCountries({ search: "eng" });
+   * ```
    */
   async getCountries(
     params?: CountriesParams,
@@ -148,14 +206,44 @@ export class ApiFootballClient {
   // ============================================================================
 
   /**
-   * Get all available seasons
+   * Get all available seasons (years) in the API
+   *
+   * @returns Promise resolving to array of season years (e.g., [2020, 2021, 2022, 2023])
+   * @throws Error if API returns an error or no data
+   *
+   * @example
+   * ```typescript
+   * const seasons = await client.getSeasons();
+   * const currentSeason = Math.max(...seasons.response);
+   * ```
    */
   async getSeasons(): Promise<ApiFootballResponse<number>> {
     return this.request<number>(ENDPOINTS.LEAGUES_SEASONS);
   }
 
   /**
-   * Get leagues
+   * Get leagues and cups with optional filtering
+   *
+   * @param params - Optional filter parameters
+   * @param params.id - Filter by league ID
+   * @param params.name - Filter by league name
+   * @param params.country - Filter by country name
+   * @param params.season - Filter by season year
+   * @param params.team - Filter by team ID
+   * @param params.type - Filter by type ("league" or "cup")
+   * @param params.current - Get only current leagues
+   * @param params.search - Search by partial name (min 3 characters)
+   * @returns Promise resolving to array of LeagueResponse objects
+   * @throws Error if API returns an error or no data
+   *
+   * @example
+   * ```typescript
+   * // Get Premier League
+   * const pl = await client.getLeagues({ id: 39 });
+   *
+   * // Get all English leagues
+   * const english = await client.getLeagues({ country: "England" });
+   * ```
    */
   async getLeagues(
     params?: LeaguesParams,
@@ -203,7 +291,21 @@ export class ApiFootballClient {
   // ============================================================================
 
   /**
-   * Get standings for a league/season
+   * Get league standings/table for a season
+   *
+   * @param params - Required filter parameters
+   * @param params.league - League ID (required)
+   * @param params.season - Season year (required)
+   * @param params.team - Filter by team ID
+   * @returns Promise resolving to array of StandingsResponse objects
+   * @throws Error if API returns an error or no data
+   *
+   * @example
+   * ```typescript
+   * // Get Premier League 2023 standings
+   * const standings = await client.getStandings({ league: 39, season: 2023 });
+   * const table = standings.response[0]?.league.standings[0];
+   * ```
    */
   async getStandings(
     params: StandingsParams,
@@ -217,7 +319,33 @@ export class ApiFootballClient {
   // ============================================================================
 
   /**
-   * Get fixtures
+   * Get fixtures (matches) with optional filtering
+   *
+   * @param params - Optional filter parameters
+   * @param params.id - Filter by fixture ID
+   * @param params.live - Get live fixtures ("all" or league IDs)
+   * @param params.date - Filter by date (YYYY-MM-DD)
+   * @param params.league - Filter by league ID
+   * @param params.season - Filter by season year
+   * @param params.team - Filter by team ID
+   * @param params.last - Get last N fixtures
+   * @param params.next - Get next N fixtures
+   * @param params.from - Filter from date (YYYY-MM-DD)
+   * @param params.to - Filter to date (YYYY-MM-DD)
+   * @returns Promise resolving to array of FixtureResponse objects
+   * @throws Error if API returns an error or no data
+   *
+   * @example
+   * ```typescript
+   * // Get live fixtures
+   * const live = await client.getFixtures({ live: "all" });
+   *
+   * // Get fixtures for a date
+   * const today = await client.getFixtures({ date: "2024-01-15" });
+   *
+   * // Get next 5 fixtures for a team
+   * const next = await client.getFixtures({ team: 33, next: 5 });
+   * ```
    */
   async getFixtures(
     params?: FixturesParams,
@@ -423,6 +551,17 @@ export class ApiFootballClient {
 
 /**
  * Factory function to create an ApiFootballClient instance
+ *
+ * @param networkClient - NetworkClient instance for making HTTP requests
+ * @param config - API configuration including API key
+ * @returns New ApiFootballClient instance
+ *
+ * @example
+ * ```typescript
+ * const client = createApiFootballClient(networkClient, {
+ *   apiKey: "YOUR_API_KEY",
+ * });
+ * ```
  */
 export const createApiFootballClient = (
   networkClient: NetworkClient,

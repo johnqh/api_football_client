@@ -1,8 +1,37 @@
 /**
- * Zustand store for API-Football data caching
+ * @module api-football-store
+ * @description Zustand store for API-Football data caching
  *
  * Provides local caching with timestamps for cache invalidation.
- * Supports persistence via zustand/middleware persist.
+ * Supports persistence via zustand/middleware persist with custom
+ * serialization for Map data structures.
+ *
+ * Features:
+ * - Timestamp-based cache invalidation with configurable TTL
+ * - Cross-platform storage via StorageAdapter interface
+ * - Automatic Map serialization/deserialization for persistence
+ * - Type-safe getters and setters for all cached data types
+ *
+ * @example
+ * ```typescript
+ * import {
+ *   createApiFootballStore,
+ *   generateCacheKey,
+ * } from "@sudobility/api_football_client";
+ *
+ * // Create store with custom storage (React Native)
+ * import AsyncStorage from "@react-native-async-storage/async-storage";
+ * const useStore = createApiFootballStore({
+ *   getItem: AsyncStorage.getItem,
+ *   setItem: AsyncStorage.setItem,
+ *   removeItem: AsyncStorage.removeItem,
+ * });
+ *
+ * // Use the store
+ * const store = useStore.getState();
+ * const cacheKey = generateCacheKey("leagues", { country: "England" });
+ * const cached = store.getLeagues(cacheKey);
+ * ```
  */
 
 import { create, StateCreator } from "zustand";
@@ -36,7 +65,29 @@ import {
 } from "./cache-utils";
 
 /**
- * API Football Store State
+ * API Football Store State interface
+ *
+ * Defines the complete state shape for the API-Football cache store,
+ * including all cached data types, setters, getters, and utilities.
+ *
+ * @interface ApiFootballState
+ *
+ * @example
+ * ```typescript
+ * const store = useApiFootballStore.getState();
+ *
+ * // Set cached data
+ * store.setLeagues("england", leaguesData);
+ *
+ * // Get cached data (returns null if expired)
+ * const leagues = store.getLeagues("england");
+ *
+ * // Check cache validity
+ * const isValid = store.isCacheValid(timestamp);
+ *
+ * // Clear all cached data
+ * store.clearCache();
+ * ```
  */
 export interface ApiFootballState {
   // ============================================================================
@@ -498,10 +549,34 @@ const createCustomStorage = (storage: StorageAdapter) => ({
 });
 
 /**
- * Create API Football store with persistence
+ * Create an API Football store with persistence
  *
- * @param storage - Storage adapter (defaults to localStorage for web)
- * @returns Zustand store hook
+ * Factory function that creates a new Zustand store instance with persistence.
+ * The store automatically handles Map serialization for JSON storage.
+ *
+ * @param storage - Storage adapter for persistence (defaults to localStorage for web)
+ * @returns Zustand store hook with API Football state
+ *
+ * @example
+ * ```typescript
+ * // Web (uses localStorage by default)
+ * const useStore = createApiFootballStore();
+ *
+ * // React Native with AsyncStorage
+ * import AsyncStorage from "@react-native-async-storage/async-storage";
+ * const useStore = createApiFootballStore({
+ *   getItem: AsyncStorage.getItem,
+ *   setItem: AsyncStorage.setItem,
+ *   removeItem: AsyncStorage.removeItem,
+ * });
+ *
+ * // Usage in React component
+ * function MyComponent() {
+ *   const leagues = useStore((state) => state.getLeagues("england"));
+ *   const setLeagues = useStore((state) => state.setLeagues);
+ *   // ...
+ * }
+ * ```
  */
 export const createApiFootballStore = (storage?: StorageAdapter) => {
   const storageAdapter = storage || createLocalStorageAdapter();
@@ -537,6 +612,24 @@ export const createApiFootballStore = (storage?: StorageAdapter) => {
 };
 
 /**
- * Default store instance (uses localStorage if available)
+ * Default store instance using localStorage
+ *
+ * A pre-configured store instance for web applications.
+ * Uses localStorage for persistence when available.
+ *
+ * @example
+ * ```typescript
+ * import { useApiFootballStore } from "@sudobility/api_football_client";
+ *
+ * // In a React component
+ * function LeagueList() {
+ *   const { getLeagues, setLeagues } = useApiFootballStore();
+ *   // ...
+ * }
+ *
+ * // Outside React
+ * const state = useApiFootballStore.getState();
+ * state.setLeagues("england", leagues);
+ * ```
  */
 export const useApiFootballStore = createApiFootballStore();
